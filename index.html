@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>▶️Play__________20:15</title>
+  <title>▶️Play Now</title>
 
   <!-- ==============================
        FACEBOOK / OPEN GRAPH
        ============================== -->
 
-  <meta property="og:title" content="▶️Play__________20:15">
+  <meta property="og:title" content="▶️Play Now">
   <meta property="og:description" content="Tonton video selengkapnya di sini">
   <meta property="og:type" content="website">
 
@@ -30,17 +30,9 @@
 
 
   <!-- ==============================
-       POPUNDER
-       ============================== -->
-
-  <script src="https://pl29581027.effectivecpmnetwork.com/4d/cc/6c/4dcc6c0e5e64226e4cb432f2f8e2c09e.js"></script>
-
-
-  <!-- ==============================
        HISTATS
        ============================== -->
 
-  <!-- Histats.com  START  (aync)-->
   <script type="text/javascript">
     var _Hasync = _Hasync || [];
 
@@ -81,7 +73,6 @@
       >
     </a>
   </noscript>
-  <!-- Histats.com  END -->
 
 
   <!-- ==============================
@@ -125,7 +116,7 @@
 
 
     /* ==============================
-       VIDEO BLUR SETELAH 20 DETIK
+       VIDEO BLUR SAAT TERKUNCI
        ============================== */
 
     .video-container.locked video {
@@ -157,7 +148,7 @@
 
 
     /* ==============================
-       TOMBOL LANJUTKAN
+       TOMBOL TONTON LANJUT
        ============================== */
 
     #continueButton {
@@ -221,13 +212,13 @@
 
 
     <!-- ==============================
-         OVERLAY TOMBOL
+         OVERLAY
          ============================== -->
 
     <div class="video-overlay">
 
       <button id="continueButton">
-        ▶ Lanjutkan
+        ▶ Tonton Lanjut
       </button>
 
     </div>
@@ -236,7 +227,7 @@
 
 
   <!-- ==============================
-       VIDEO 20 DETIK
+       JAVASCRIPT
        ============================== -->
 
   <script>
@@ -259,28 +250,95 @@
       "https://www.effectivecpmnetwork.com/jajsmmts?key=3379e30611a4277cdd49864562b580a3";
 
 
-    let buttonShown = false;
+    /*
+       Setiap kali video berjalan 20 detik,
+       overlay akan muncul lagi.
+    */
+
+    const INTERVAL = 20;
+
+    let nextLockTime = INTERVAL;
+
+    let isLocked = false;
 
 
     /* ==============================
-       SETELAH 20 DETIK
+       SIMPAN POSISI VIDEO
+       ============================== */
+
+    function saveVideoPosition() {
+
+      try {
+
+        localStorage.setItem(
+          "savedVideoTime",
+          video.currentTime
+        );
+
+      } catch (e) {}
+
+    }
+
+
+    /* ==============================
+       AMBIL POSISI TERAKHIR
+       ============================== */
+
+    function restoreVideoPosition() {
+
+      try {
+
+        const savedTime =
+          parseFloat(
+            localStorage.getItem("savedVideoTime")
+          );
+
+        if (
+          !isNaN(savedTime) &&
+          savedTime > 0 &&
+          savedTime < video.duration
+        ) {
+
+          video.currentTime = savedTime;
+
+        }
+
+      } catch (e) {}
+
+    }
+
+
+    /* ==============================
+       VIDEO SUDAH SIAP
+       ============================== */
+
+    video.addEventListener("loadedmetadata", function() {
+
+      restoreVideoPosition();
+
+    });
+
+
+    /* ==============================
+       SIMPAN POSISI SAAT BERJALAN
        ============================== */
 
     video.addEventListener("timeupdate", function() {
 
-      if (buttonShown) {
-        return;
-      }
+      saveVideoPosition();
 
-      if (video.currentTime >= 20) {
 
-        buttonShown = true;
+      /*
+         Jika sudah mencapai 20 detik
+         dari titik terakhir, tampilkan overlay.
+      */
 
-        /* Pause video */
-        video.pause();
+      if (
+        !isLocked &&
+        video.currentTime >= nextLockTime
+      ) {
 
-        /* Blur + gelapkan video */
-        videoContainer.classList.add("locked");
+        lockVideo();
 
       }
 
@@ -288,14 +346,191 @@
 
 
     /* ==============================
-       TOMBOL LANJUTKAN
+       KUNCI VIDEO
+       ============================== */
+
+    function lockVideo() {
+
+      isLocked = true;
+
+      video.pause();
+
+      videoContainer.classList.add("locked");
+
+    }
+
+
+    /* ==============================
+       TOMBOL TONTON LANJUT
        ============================== */
 
     continueButton.addEventListener("click", function() {
 
+      /*
+         Simpan posisi tepat sebelum
+         meninggalkan halaman.
+      */
+
+      saveVideoPosition();
+
+
+      /*
+         Simpan waktu saat tombol ditekan.
+         Ini digunakan untuk menentukan
+         interval berikutnya ketika kembali.
+      */
+
+      try {
+
+        localStorage.setItem(
+          "returnFromDirectLink",
+          "true"
+        );
+
+      } catch (e) {}
+
+
+      /*
+         Buka direct link.
+      */
+
       window.location.href = directLink;
 
     });
+
+
+    /* ==============================
+       SAAT KEMBALI KE HALAMAN
+       ============================== */
+
+    document.addEventListener(
+      "visibilitychange",
+      function() {
+
+        if (
+          document.visibilityState === "visible"
+        ) {
+
+          handleReturn();
+
+        }
+
+      }
+    );
+
+
+    window.addEventListener(
+      "pageshow",
+      function() {
+
+        handleReturn();
+
+      }
+    );
+
+
+    function handleReturn() {
+
+      try {
+
+        const returned =
+          localStorage.getItem(
+            "returnFromDirectLink"
+          );
+
+        if (returned === "true") {
+
+          localStorage.removeItem(
+            "returnFromDirectLink"
+          );
+
+          /*
+             Pastikan posisi terakhir dipulihkan.
+          */
+
+          restoreVideoPosition();
+
+
+          /*
+             Hilangkan blur dan overlay.
+          */
+
+          videoContainer.classList.remove(
+            "locked"
+          );
+
+          isLocked = false;
+
+
+          /*
+             20 detik dihitung dari
+             posisi video saat kembali.
+          */
+
+          nextLockTime =
+            video.currentTime + INTERVAL;
+
+
+          /*
+             Lanjutkan video.
+          */
+
+          const playPromise =
+            video.play();
+
+          if (
+            playPromise !== undefined
+          ) {
+
+            playPromise.catch(
+              function() {
+
+                /*
+                   Beberapa browser tidak mengizinkan
+                   autoplay setelah kembali.
+                   User tetap dapat menekan play.
+                */
+
+              }
+            );
+
+          }
+
+        }
+
+      } catch (e) {}
+
+    }
+
+
+    /* ==============================
+       JIKA USER KEMBALI DENGAN
+       TOMBOL BACK BROWSER
+       ============================== */
+
+    window.addEventListener(
+      "popstate",
+      function() {
+
+        handleReturn();
+
+      }
+    );
+
+
+    /* ==============================
+       SIMPAN POSISI SAAT HALAMAN
+       DITINGGALKAN
+       ============================== */
+
+    window.addEventListener(
+      "beforeunload",
+      function() {
+
+        saveVideoPosition();
+
+      }
+    );
 
   </script>
 
